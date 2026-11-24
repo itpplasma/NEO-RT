@@ -23,7 +23,8 @@ contains
         call trace('nonlinear_attenuation')
 
         if (present(dnorm_out)) dnorm_out = -1.0_dp
-        if (.not. nonlin) then
+        ! A zero Hamiltonian coefficient has zero torque without normalization.
+        if (.not. nonlin .or. Hmn2 == 0.0_dp) then
             nonlinear_attenuation = 1.0_dp
             return
         end if

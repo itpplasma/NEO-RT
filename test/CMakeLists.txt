@@ -372,6 +372,11 @@ add_test(NAME test_nonlinear_contract
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
 
+add_test(NAME test_nonlinear_resonance_response COMMAND test_nonlinear_resonance_response.x
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/examples/nonlin)
+set_tests_properties(test_nonlinear_resonance_response PROPERTIES
+    ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1" TIMEOUT 30)
+
 add_test(NAME test_attenuation_asymptotes
     COMMAND ${PROJECT_BINARY_DIR}/test_attenuation_asymptotes.x
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/examples/nonlin
