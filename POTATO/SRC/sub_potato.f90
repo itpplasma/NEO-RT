@@ -1161,7 +1161,7 @@
   integer, parameter :: niter=100
   double precision, parameter :: relerr=1d-12
   logical :: separin_b,separin_e,within_rhopol,start_minmax
-  integer :: ierr,ireg0
+  integer :: ierr,ireg0,ierr_extr
   integer :: i,k,iter,isig,ireg,n_o,n_x,nxp_tot,ixp_tot,nsc
   double precision :: R,Z,vpar2,dvpar2_dR,dZ_dR,errdist2,R_b,R_e,dummy
   double precision :: R_b_in,R_e_in,p_phi,sigma_new,R_new,R_old,tau_fr,dphi_fr
@@ -1436,7 +1436,11 @@
 !
       if(within_rhopol) then
 !
-        call classify_extrema(R_b_in,R_e_in)
+        call classify_extrema(R_b_in,R_e_in,ierr_extr)
+        if(ierr_extr.ne.0) then
+              ierr=4
+              return
+        endif
 !
         if(nroots.gt.0) then
           pphi_min_reg=min(pphi_b,pphi_e,minval(psiast_extr))
@@ -1637,7 +1641,11 @@
       R_b_in=all_regions(isig,ireg)%R_b
       R_e_in=all_regions(isig,ireg)%R_e
 !
-      call classify_extrema(R_b_in,R_e_in)
+      call classify_extrema(R_b_in,R_e_in,ierr_extr)
+      if(ierr_extr.ne.0) then
+          ierr=4
+          return
+      endif
 !
       n_o=0
       n_x=0
@@ -1934,21 +1942,22 @@
 !
 !------------
 !
-  subroutine classify_extrema(R_b_in,R_e_in)
+      subroutine classify_extrema(R_b_in,R_e_in,ierr_extr)
 !
 ! Find all extremum points of psi^* on the Poincare cut in the interval R_b_in < R < R_e_in,
 ! determines their types (X- or O-point). Results - cylindrical coordinates (R,Z), values
 ! of psi^* and types of fixed points - are stored in the arrays R_extr, Z_extr, psiast_extr
 ! and opoint_extr (logical array with .true. for O-points and .false. for X-points), respectively.
-! Dimension of the arrays is nroots.
+          ! Dimension of the arrays is nroots. ierr_extr /= 0 if a fixed point cannot be typed.
 !
   implicit none
 !
-  integer :: ierr,nroots1,nroots2,i
+  integer :: ierr,nroots1,nroots2,i,ierr_extr
   double precision :: R_b_in,R_e_in
   double precision :: vvrt,dvvrt_dx,dvrdz,p_phi
   double precision, dimension(:), allocatable :: R_tmp1,R_tmp2,R_tmp
 !
+  ierr_extr=0
   R_e=0.5d0*(R_b_in+R_e_in)
 !
   R_b=R_b_in
@@ -2030,7 +2039,8 @@
 !
     call get_poicut(R,Z,dZ_dR)
     call tormom_of_RZ(toten,perpinv,sigma,R,Z,p_phi,ierr)
-    call determine_fixpoint_type(R,Z,opoint_extr(i))
+    call determine_fixpoint_type(R,Z,opoint_extr(i),ierr_extr)
+    if(ierr_extr.ne.0) return
 !
     R_extr(i)=R
     Z_extr(i)=Z
@@ -2146,17 +2156,18 @@
 !
 !------------
 !
-  subroutine determine_fixpoint_type(R_in,Z_in,opoint)
+  subroutine determine_fixpoint_type(R_in,Z_in,opoint,ierr_type)
 !
 ! Determines type of fixed point with coordinates (R_in,Z_in)
 ! opoint = .true.   - O-point
 ! opoint = .false.  - X-point
+      ! ierr_type = 1 if both neighbours in R or in Z lie in the forbidden region
 !
   implicit none
 !
   double precision, parameter :: dtau=0.d0, hdiff=1.d-6
   logical :: opoint
-  integer :: ierr,iden_R,iden_Z
+  integer :: ierr,iden_R,iden_Z,ierr_type
   double precision :: R_in,Z_in,dvrdr,dvrdz,dvzdr,dvzdz
   double precision, dimension(5) :: z,vz,vz_base
 !
@@ -2164,6 +2175,7 @@
   z(2)=0.d0
   z(3)=Z_in
 !
+  ierr_type=0
   iden_R=0
   iden_Z=0
 !
@@ -2200,7 +2212,8 @@
   else
     if(iden_R.eq.0) then
       print *,'determine_fixpoint_type: iden_R = 0'
-      stop
+      ierr_type=1
+      return
     endif
     dvrdr=(vz_base(1)-dvrdr)/dble(iden_R)
     dvzdr=(vz_base(3)-dvzdr)/dble(iden_R)
@@ -2237,7 +2250,8 @@
   else
     if(iden_Z.eq.0) then
       print *,'determine_fixpoint_type: iden_Z = 0'
-      stop
+      ierr_type=1
+      return
     endif
     dvrdz=(vz_base(1)-dvrdz)/dble(iden_Z)
     dvzdz=(vz_base(3)-dvzdz)/dble(iden_Z)

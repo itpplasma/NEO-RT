@@ -449,6 +449,14 @@ subroutine integrate_class_resonances
                 respoints_jp(mode,iclass)%taub(iroot)=taub_res
                 cycle
             endif
+            ! A rejected trace has absHn2=0 and thus zero weight, but its psi^* may
+            ! lie outside the profile table (below the axis label with strong E_r),
+            ! where the strict profile lookup below would stop the whole run.
+            if (.not. orbit_admitted) then
+                respoints_jp(mode,iclass)%w_res(iroot)=0.d0
+                respoints_jp(mode,iclass)%taub(iroot)=taub_res
+                cycle
+            endif
             ! This optional closure concerns the canonical F0 derivative only.
             ! Both physical bounce traces must have passed before applying it.
             if (zero_canonical_axis_drive(psiast_res,psi_axis,psi_sep, &
