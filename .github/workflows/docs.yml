@@ -21,9 +21,7 @@ concurrency:
 jobs:
   build:
     name: docs-build
-    runs-on:
-      - self-hosted
-      - itp-ubuntu24
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Checkout
@@ -67,9 +65,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on:
-      - self-hosted
-      - itp-light
+    runs-on: ubuntu-24.04
     needs: build
     steps:
       - name: Deploy to GitHub Pages
