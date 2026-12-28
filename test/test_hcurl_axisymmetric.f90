@@ -19,7 +19,7 @@ program test_hcurl_axisymmetric
     ! curl.
     !
     ! The toroidal component stays zero, because it needs the covariant radial
-    ! component of the field and a Boozer file does not store it. The test pins
+    ! component of the field, which do_magfie does not compute. The test pins
     ! that it is advertised as unavailable rather than silently returned.
     use iso_fortran_env, only: dp => real64
     use do_magfie_mod, only: bfac, do_magfie, hcurl_toroidal_is_available, &

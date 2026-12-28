@@ -44,9 +44,10 @@ module do_magfie_mod
     character(len=:), private, allocatable :: bc_filename
     real(dp), private, parameter :: bc_volume_tolerance = 5.0e-2_dp
 
-    ! The toroidal component of curl h needs the covariant radial component of
-    ! the field, which a Boozer file does not store. The radial and poloidal
-    ! components are exact; a consumer of hcurl(2) must check this first.
+    ! The toroidal component of curl h needs the covariant radial component B_s of
+    ! the field, which do_magfie does not compute from the geometry of the file.
+    ! The radial and poloidal components are exact; a consumer of hcurl(2) must
+    ! check this first.
     logical, parameter :: hcurl_toroidal_is_available = .false.
 
     ! Initialization flag for threadprivate allocatable arrays
@@ -787,7 +788,8 @@ contains
     end subroutine fail_inconsistent_handedness
 
     subroutine axisymmetric_hcurl(bmod, sqrtg, bder, hcovar, hcurl)
-        ! Curl of the unit field direction h = B/|B| in Boozer (s, ph, th).
+        ! Contravariant components of curl h, h = B/|B|, in Boozer (s, ph, th).
+        ! This is not (curl B)/|B|: curl h = (curl B)/|B| + h x grad ln|B|.
         !
         ! With e^{123} = +1 in this coordinate order,
         !     (curl h)^i = (1/sqrtg) e^{ijk} d_j h_k
@@ -802,9 +804,8 @@ contains
         ! quantities this routine already has, using
         !     bder(1) = (d_s bmod)/bmod,  bder(3) = (d_th bmod)/bmod.
         !
-        ! The toroidal component needs d_th h_s, and h_s = hcovar(1) is not
-        ! determined by a Boozer file: the covariant radial component carries
-        ! the Boozer stream function, which the .bc format does not store. It is
+        ! The toroidal component needs d_th h_s. h_s = hcovar(1) follows from the
+        ! geometry in the file (see do_magfie) but is not computed. It is
         ! left at zero, and `hcurl_toroidal_is_available` says so, so that a
         ! consumer can reject it instead of silently integrating a zero. Before
         ! this routine existed all three components were zero with TODO markers,
