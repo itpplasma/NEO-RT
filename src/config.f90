@@ -32,7 +32,7 @@ module neort_config
         integer :: resonance_cutout = 0  ! 0 off, 1 zero, 2 boundary fill in the fold layer
         real(dp) :: resonance_cutout_width = 1.0_dp  ! fold-layer width factor >= 1
         logical :: supban = .false.  ! Shaing superbanana-plateau (trapped ell=0) only
-        logical :: drift_phase = .false.  ! keep oscillating drift phase in orbit integral
+        logical :: drift_phase = .true.  ! keep oscillating drift phase in orbit integral (needs magdrift)
         logical :: fow_radial = .false.  ! first-order radial orbit width in amplitude
         logical :: magdrift = .false.  ! consider magnetic drift
         ! Negative means "follow magdrift", preserving every existing deck.

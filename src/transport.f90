@@ -1459,8 +1459,7 @@ contains
         ! BEGIN TODO: remove all of this after refactoring and re-use routine in orbit
         ! for y(1:3)
         real(dp) :: x(3), Om_tB_v
-        real(dp) :: t0, Om_osc, OmtB_avg, dOmtBdv, dOmtBdeta, Omph_avg
-        real(dp) :: dOmphdv, dOmphdeta
+        real(dp) :: t0, Om_osc, OmtB_avg, dOmtBdv, dOmtBdeta
         real(dp) :: phase_drift, bmod1, vparallel, x1(3), sqrtg1, hder1(3), hcovar1(3), &
                     hctrvr1(3), hcurl1(3)
         complex(dp) :: epsn, Hn  ! relative amplitude of perturbation field epsn=Bn/B0
@@ -1498,19 +1497,15 @@ contains
         ! Oscillating part of the toroidal drift phase,
         ! int (Om_tB(theta) - <Om_tB>) dt, accumulated in y(7).  Its toroidal
         ! phase is mph times this integral; <Om_tB> is the value that enters
-        ! the resonance condition (Om_ph - Om_tE for trapped orbits).
+        ! the resonance condition, except with supban.
         Om_osc = 0.0_dp
         phase_drift = 0.0_dp
         if (drift_phase) then
             if (associated(drift_osc_override)) then
                 Om_osc = drift_osc_override(t)
             else if (magdrift .and. (eta > etatp .or. magdrift_passing > 0)) then
-                if (eta > etatp) then
-                    call Om_ph(v, eta, Omph_avg, dOmphdv, dOmphdeta)
-                    OmtB_avg = Omph_avg - Om_tE
-                else
-                    call Om_tB(v, eta, OmtB_avg, dOmtBdv, dOmtBdeta)
-                end if
+                ! Not Om_ph - Om_tE, which is Shaing's analytic average with supban.
+                call Om_tB(v, eta, OmtB_avg, dOmtBdv, dOmtBdeta)
                 Om_tB_v = Om_tB_local_v2(eta, bmod, hder(1), hctrvr(3))
                 Om_osc = Om_tB_v * v**2 - OmtB_avg
             end if
