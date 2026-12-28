@@ -34,7 +34,7 @@ module driftorbit
     logical :: supban = .false.       ! Shaing superbanana-plateau (trapped ell=0) only
     ! Keep the oscillating part of the toroidal drift phase in the orbit
     ! integral of the perturbation (needed when n*Om_d is comparable to Om_th)
-    logical :: drift_phase = .false.
+    logical :: drift_phase = .true.
     ! Sample the perturbation at the first-order guiding-centre radius
     ! s + Delta s (finite radial orbit width), Delta s from p_phi conservation
     logical :: fow_radial = .false.

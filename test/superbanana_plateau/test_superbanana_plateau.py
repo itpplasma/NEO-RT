@@ -13,9 +13,15 @@ generated ``*_magfie_param.out``) and evaluates the same resonance-line D11
 integral, so a match confirms the reinstated SBP branch reproduces the
 large-aspect-ratio analytic flux (historical marker commit ec133c3,
 "correct superbanana plateau fluxes").
+
+Shaing's average of the perturbation leaves out the oscillation of the toroidal
+drift along the bounce, `drift_phase = .false.`. In the same model field the drift
+is proportional to cos(theta), whose bounce average is the 2 E/K - 1 of g(kappa),
+so that its phase and the average with it follow in the model as well.
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -29,7 +35,6 @@ CASE_NAME = "driftorbit_test"
 # Perturbation / species parameters fixed by driftorbit_test.in.
 VTH = 1.0e8
 M_T = 0.001
-MPH = 18
 M0 = 0
 EPSMN = 1.0e-3
 S = 3.9063e-2
@@ -67,11 +72,17 @@ def executable() -> Path:
     return find_executable()
 
 
-def setup_work_dir(work_dir: Path) -> None:
+def setup_work_dir(work_dir: Path, mph: int, drift_phase: bool) -> None:
     input_file = TEST_DIR / f"{CASE_NAME}.in"
     if not input_file.exists():
         pytest.fail(f"Required input file missing: {input_file}")
-    (work_dir / f"{CASE_NAME}.in").symlink_to(input_file)
+    text, count = re.subn(
+        r"mph = \d+",
+        f"mph = {mph}\n    drift_phase = .{str(drift_phase).lower()}.",
+        input_file.read_text(),
+    )
+    assert count == 1
+    (work_dir / f"{CASE_NAME}.in").write_text(text)
 
     in_file_src = TEST_DIR / "in_file"
     if not in_file_src.exists():
@@ -130,7 +141,9 @@ def comelp(k2: float):
     return K, E
 
 
-def d11_analytic(p: dict, neta: int = 3000, npsi: int = 6001) -> float:
+def d11_analytic(
+    p: dict, mph: int, drift_phase: bool, neta: int = 3000, npsi: int = 6001
+) -> float:
     """Analytic SBP D11 (normalized by the ripple-plateau Dp), same field."""
     eps, R0, a = p["eps"], p["R0"], p["a"]
     B0, psi_pr, q = p["B0"], p["psi_pr"], p["q"]
@@ -140,7 +153,7 @@ def d11_analytic(p: dict, neta: int = 3000, npsi: int = 6001) -> float:
     chi = SIGN_THETA * psi_pr
     depsds = eps / (2.0 * S)            # s=(r/a)^2, eps=r/R0
     hth = iota / R0                     # contravariant poloidal, leading order
-    meff = M0 + q * MPH
+    meff = M0 + q * mph
 
     Dp = np.pi * VTH**3 / (16.0 * R0 * iota * (QI * B0 / (MI * C))**2)
     dsdreff = 2.0 / a * np.sqrt(S)
@@ -180,16 +193,24 @@ def d11_analytic(p: dict, neta: int = 3000, npsi: int = 6001) -> float:
         th = 2.0 * np.arcsin(kap * spsi)
         weight = 1.0 / np.sqrt(1.0 - k2 * spsi**2)
         Bth = B0 * (1.0 - eps * np.cos(th))
-        Hb = EPSMN * np.trapezoid((2.0 - eta * Bth) * np.cos(meff * th) * weight,
-                                  psi) / (2.0 * K)
         taub = 8.0 * K / (v * np.sqrt(2.0 * eta * B0 * eps) * hth)
+        average = weight
+        if drift_phase:
+            # mph int (Om_tB - <Om_tB>) dt from the midplane, odd in time.
+            rate = -c0 * v2 * (np.cos(th) - drift_shape) * weight * taub / (4.0 * K)
+            phase = np.concatenate(
+                [[0.0], np.cumsum(0.5 * (rate[1:] + rate[:-1]) * np.diff(psi))]
+            )
+            average = weight * np.cos(mph * (phase - np.interp(0.0, psi, phase)))
+        Hb = EPSMN * np.trapezoid((2.0 - eta * Bth) * np.cos(meff * th) * average,
+                                  psi) / (2.0 * K)
 
         Hmn2 = Hb**2 * (MI * v2 / 2.0)**2
-        d11int = (np.pi**1.5 * MPH**2 * C**2 * q * VTH
+        d11int = (np.pi**1.5 * mph**2 * C**2 * q * VTH
                   / (QI**2 * dVds * abs(psi_pr))
                   * ux**3 * np.exp(-ux**2) * taub * Hmn2)
         # Resonance-line Jacobian: |d Omph / d ux| = 2 Om_tE / ux at resonance.
-        integrand[i] = d11int * ux / (2.0 * MPH * om_te)
+        integrand[i] = d11int * ux / (2.0 * mph * om_te)
 
     acc = np.trapezoid(integrand, etas)
     return dsdreff**(-2) * acc / Dp
@@ -200,11 +221,14 @@ def load_d11(work_dir: Path) -> float:
     return float(data[4])  # column: total D11
 
 
-def test_superbanana_plateau(executable: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("mph, drift_phase", [(18, False), (18, True), (6, True)])
+def test_superbanana_plateau(
+    executable: Path, tmp_path: Path, mph: int, drift_phase: bool
+) -> None:
     """Numeric SBP D11 matches the analytic superbanana-plateau prediction."""
     work_dir = tmp_path / "superbanana_plateau"
     work_dir.mkdir()
-    setup_work_dir(work_dir)
+    setup_work_dir(work_dir, mph, drift_phase)
 
     run_neort(executable, work_dir)
 
@@ -212,7 +236,7 @@ def test_superbanana_plateau(executable: Path, tmp_path: Path) -> None:
     assert d11_code > 0.0, "SBP D11 is zero: ell=0 resonance not found"
 
     params = parse_field_params(work_dir)
-    d11_pred = d11_analytic(params)
+    d11_pred = d11_analytic(params, mph, drift_phase)
 
     rel_err = abs(d11_code - d11_pred) / d11_pred
     assert rel_err < D11_TOLERANCE, (
