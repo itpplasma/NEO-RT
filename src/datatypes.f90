@@ -40,10 +40,10 @@ module neort_datatypes
         real(dp) :: theta  ! Boozer poloidal angle [rad]
         real(dp) :: bmod  ! Magnetic field magnitude |B| [cgs]
         real(dp) :: sqrtg  ! Jacobian determinant sqrt(g)
-        real(dp) :: hder(3)  ! Contravariant basis vectors
-        real(dp) :: hcovar(3)  ! Covariant basis vectors
-        real(dp) :: hctrvr(3)  ! Contravariant components of field-line curvature
-        real(dp) :: hcurl(3)  ! Components of curl of basis vectors
+        real(dp) :: hder(3)  ! d ln|B| / d(s, phi, theta)
+        real(dp) :: hcovar(3)  ! Covariant components of h = B/|B|; (1) is set to 0
+        real(dp) :: hctrvr(3)  ! Contravariant components of h
+        real(dp) :: hcurl(3)  ! Contravariant components of curl h, not (curl B)/|B|; (2) misses B_s
         complex(dp) :: bn  ! Perturbation amplitude normalised by |B|
         complex(dp) :: eps_exp  ! Reference analytic perturbation epsmn*exp(i*m0*theta)
     end type magfie_tensors_t

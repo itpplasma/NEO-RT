@@ -52,10 +52,10 @@ Sampling of the magnetic field along the Boozer poloidal angle for inspection an
 1. `theta` – Boozer poloidal angle [rad].
 2. `|B|` – Magnetic-field magnitude.
 3. `sqrt(g)` – Jacobian determinant.
-4–6. `hder(1:3)` – Contravariant basis vectors.
-7–9. `hcovar(1:3)` – Covariant basis vectors.
-10–12. `hctrvr(1:3)` – Contravariant components of the field-line curvature.
-13–15. `hcurl(1:3)` – Components of the curl of the basis vectors.
+4–6. `hder(1:3)` – Derivatives of `ln|B|` with respect to `(s, phi, theta)`.
+7–9. `hcovar(1:3)` – Covariant components of the unit vector `h = B/|B|`. `hcovar(1)` is set to zero.
+10–12. `hctrvr(1:3)` – Contravariant components of `h`.
+13–15. `hcurl(1:3)` – Contravariant components of `curl h`, which is not `(curl B)/|B|`. `hcurl(2)` needs `hcovar(1)`: the standalone field sets it to zero, the NEO-2 field leaves out this part.
 16. `Re(bn)` – Real part of the perturbation amplitude `bn` normalised by `|B|`.
 17. `Im(bn)` – Imaginary part of `bn`.
 18. `Re(epsmn*exp(i*m0*theta))` – Reference analytic perturbation.
