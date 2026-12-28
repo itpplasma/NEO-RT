@@ -52,7 +52,7 @@ include(${PROJECT_SOURCE_DIR}/../cmake/Fortplot.cmake)
 # libneo supplies the field, magfie and spline code POTATO used to carry as
 # relative symlinks into a sibling libneo checkout. Link the upstream library so
 # fixes (e.g. the stretch_coords convex-wall load) propagate instead of drifting.
-itp_add_dependency(libneo REF 32569865525340a5fc06e56b889c3b5b7756edae
+itp_add_dependency(libneo REF 916537dab3ae57783f6d4584f69fa4f1e7df2d84
     TARGET LIBNEO::boozer)
 FetchContent_GetProperties(libneo)
 
