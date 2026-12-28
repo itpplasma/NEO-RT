@@ -89,7 +89,7 @@ set(FORTSYM_SOURCE_DIR "" CACHE PATH "fortsym source tree for NEO-RT generators"
 
 itp_add_dependency(spline REF 1c40553a2cc6c930804cc8ea9cc9393106345a6e
     TARGET spline)
-itp_add_dependency(fortnum REF bf0b0c5a859d7ed78e4ae17ee3a9011c8de5b088
+itp_add_dependency(fortnum REF 3ca42bfff96c50ee81cd7db2a7724cedd3568be5
     GIT_REPOSITORY https://github.com/lazy-fortran/fortnum.git
     TARGET fortnum)
 include(${PROJECT_SOURCE_DIR}/cmake/Fortplot.cmake)
@@ -135,7 +135,7 @@ set_source_files_properties(src/phi1.f90 src/separatrix.f90 src/orbit_classes.f9
     COMPILE_OPTIONS "-fno-finite-math-only")
 
 if(USE_STANDALONE)
-    itp_add_dependency(libneo REF 32569865525340a5fc06e56b889c3b5b7756edae
+    itp_add_dependency(libneo REF 916537dab3ae57783f6d4584f69fa4f1e7df2d84
         TARGET LIBNEO::boozer)
 
     add_library("neo_rt" STATIC
