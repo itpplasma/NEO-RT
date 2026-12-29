@@ -45,6 +45,8 @@ module neort_transport
   ! components one by one: coarse sizing pass and per-component share.
   logical :: serial_coarse = .false.
   real(dp) :: serial_atol(3) = 0.0_dp, serial_sum(3) = 0.0_dp
+  ! Each thread that calls compute_transport has a budget of its own.
+  !$omp threadprivate (serial_coarse, serial_atol, serial_sum)
 
   ! These values remain live while bounce_fast invokes timestep_transport.
   ! Each transport worker needs an independent callback state.
