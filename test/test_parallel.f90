@@ -11,6 +11,7 @@ program test_parallel
     use neort, only: init, compute_transport
     use neort_config, only: read_and_set_config
     use neort_collisional_layer, only: collisional_layer
+    use neort_transport, only: serial_coarse, serial_atol, serial_sum
     use driftorbit, only: efac, B0, Bmin, Bmax, dVds, etatp, etadt
     use neort_magfie, only: init_flux_surface_average
     use util, only: readdata
@@ -29,9 +30,32 @@ program test_parallel
         real(dp) :: bmod, sqrtg
     end type
 
+    call test_budgets_of_threads()
     call run_test()
 
 contains
+
+    ! compute_transport sums in serial_sum and passes on serial_atol, so threads that
+    ! call it at the same time each need their own.
+    subroutine test_budgets_of_threads()
+        integer :: own, n_wrong
+
+        n_wrong = 0
+        !$omp parallel num_threads(4) private(own) reduction(+:n_wrong)
+        own = omp_get_thread_num() + 1
+        serial_atol = own
+        serial_sum = 2*own
+        serial_coarse = mod(own, 2) == 0
+        !$omp barrier
+        if (any(serial_atol /= own) .or. any(serial_sum /= 2*own)) n_wrong = 1
+        if (serial_coarse .neqv. mod(own, 2) == 0) n_wrong = 1
+        !$omp barrier
+        serial_atol = 0.0_dp
+        serial_sum = 0.0_dp
+        serial_coarse = .false.
+        !$omp end parallel
+        if (n_wrong > 0) error stop "Threads share the error budget of compute_transport"
+    end subroutine test_budgets_of_threads
 
     subroutine run_test()
         type(init_results_t) :: init_results(N_THREADS)
